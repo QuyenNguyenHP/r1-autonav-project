@@ -1,0 +1,16 @@
+{
+  "actions": {
+    "11": "Blow Kiss With Both Hands", "12": "Blow Kiss With Left Hand", "13": "Blow Kiss With Right Hand",
+    "15": "Both Hands Up", "17": "Clap (clamp)", "18": "High Five", "19": "Hug", "22": "Refuse",
+    "23": "Right Hand Up", "24": "Ultraman Ray", "25": "Wave Under Head", "26": "Wave Above Head",
+    "27": "Shake Hand", "28": "Box Left Hand Win", "29": "Box Right Hand Win", "30": "Box Both Hand Win",
+    "31": "Extend Right Arm Forward", "33": "Right Hand On Heart", "34": "Both Hands Up Deviate Right",
+    "35": "Emphasize", "36": "Forward Push", "99": "Release Arm"
+  },
+  "presets": [
+    {"name": "Social", "mapping": {"Thumb_Up": 18, "Thumb_Down": 22, "Victory": 17, "Open_Palm": 15, "Closed_Fist": 99, "Pointing_Up": 23, "ILoveYou": 19}},
+    {"name": "Wave / Kiss", "mapping": {"Thumb_Up": 26, "Thumb_Down": 25, "Victory": 11, "Open_Palm": 12, "Closed_Fist": 99, "Pointing_Up": 27, "ILoveYou": 33}},
+    {"name": "Pose / Box", "mapping": {"Thumb_Up": 28, "Thumb_Down": 29, "Victory": 30, "Open_Palm": 34, "Closed_Fist": 99, "Pointing_Up": 35, "ILoveYou": 36}},
+    {"name": "Ultraman", "mapping": {"Victory": 24, "Closed_Fist": 99, "Thumb_Up": 13, "Thumb_Down": 31}}
+  ]
+}

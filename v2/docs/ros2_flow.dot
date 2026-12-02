@@ -1,0 +1,48 @@
+digraph V2 {
+ graph [rankdir=TB, bgcolor="white", fontname="DejaVu Sans", nodesep=0.55, ranksep=0.75, pad=0.35,
+        label="R1 AutoNav v2 — Script → Node → Topic → Consumer\nMũi tên: luồng dữ liệu | Hộp xanh: chương trình/node | Hộp vàng: topic ROS 2", labelloc=t, fontsize=22];
+ node [shape=box, style="rounded,filled", fillcolor="#E9F2FF", color="#4776B4", fontname="DejaVu Sans", fontsize=12, margin="0.18,0.12"];
+ edge [fontname="DejaVu Sans", fontsize=10, color="#546476", arrowsize=0.8];
+ camera [label="v2/start_camera.py  [hoặc run.py]\n↓\n/camera\nDriver RealSense D415"];
+ rgb [label="/camera/color/image_raw\nsensor_msgs/Image\nẢnh màu", fillcolor="#FFF4CF", color="#C8A346"];
+ info [label="/camera/color/camera_info\nsensor_msgs/CameraInfo\nIntrinsics + distortion", fillcolor="#FFF4CF", color="#C8A346"];
+ detector [label="v2/start_follow.py  [hoặc run.py]\n↓\n/marker_detector\nArUco → pose trong hệ camera"];
+ gesture [label="v2/start_gesture.py  [hoặc hand_gesture.py]\n↓\n/hand_gesture\nMediaPipe → nhãn + khớp tay"];
+ video [label="v2/view_video.py\n↓\n/video_viewer\nHiển thị ảnh; không inference", fillcolor="#E8F6EE", color="#5A9775"];
+ mt [label="/marker/pose — PoseStamped\n/marker/distance — Float32\n/marker/visible — Bool\n/marker/status — String\n/marker/image — Image", fillcolor="#FFF4CF", color="#C8A346"];
+ gt [label="/hand_gesture/result — String (JSON)\n/hand_gesture/gesture — String\n/hand_gesture/confidence — Float32\n/hand_gesture/visible — Bool\n/hand_gesture/status — String\n/hand_gesture/image — Image", fillcolor="#FFF4CF", color="#C8A346"];
+ forward [label="v2/start_follow.py  [hoặc marker_forward.py]\n↓\n/marker_forward\nĐọc distance + visible\nKiểm tra mới / FSM 811 → yêu cầu tiến"];
+ listener [label="ros2 run … marker_listener\n↓\n/marker_listener\nĐọc pose + visible, in terminal", fillcolor="#E8F6EE", color="#5A9775"];
+ viewer [label="v2/view_gesture.py\n↓\n/gesture_viewer\nGhép ảnh + JSON theo timestamp\nHiển thị nhãn, confidence, skeleton", fillcolor="#E8F6EE", color="#5A9775"];
+ telemetry [label="/marker_forward/status — String\n/marker_forward/command — TwistStamped\nTelemetry yêu cầu, không phải phản hồi robot", fillcolor="#FFF4CF", color="#C8A346"];
+ robot [label="Unitree R1\nFirmware locomotion + arm service\nThực hiện lệnh SDK", fillcolor="#FFE7E3", color="#BE645A"];
+ extra [label="Topics driver / ROS tự quản lý\n/rosout, /parameter_events\n/tf_static, /camera/color/metadata\n/camera/extrinsics/depth_to_color (tùy driver)\nKhông được các thuật toán v2 hiện tại subscribe", fillcolor="#F0F1F3", color="#9299A1", fontsize=10];
+ arm [label="start_gesture.py\n↓\n/gesture_actions\nKiểm tra gesture / mapping / FSM / cooldown"];
+ request [label="/hand_gesture/action_request\nString JSON: Auto gesture + action ID", fillcolor="#FFF4CF", color="#C8A346"];
+ actionstatus [label="/hand_gesture/action_status\nString: READY / BLOCKED / ACCEPTED / ERROR", fillcolor="#FFF4CF", color="#C8A346"];
+ {rank=same;rgb;info}
+ {rank=same;detector;gesture;video}
+ {rank=same;mt;gt}
+ {rank=same;forward;listener;viewer;arm}
+ camera -> rgb [label="publish"];
+ camera -> info [label="publish"];
+ camera -> extra [style=dotted,label="driver / ROS"];
+ rgb -> detector [label="subscribe ảnh"];
+ info -> detector [label="subscribe calibration"];
+ rgb -> gesture [label="subscribe ảnh"];
+ rgb -> video [label="subscribe ảnh"];
+ detector -> mt [label="publish"];
+ gesture -> gt [label="publish"];
+ mt -> forward [label="chỉ distance + visible"];
+ mt -> listener [label="chỉ pose + visible"];
+ gt -> viewer [label="chỉ result (JSON)"];
+ gesture -> request [label="Gesture ổn định 0.7s"];
+ request -> arm [label="yêu cầu một lần"];
+ gt -> arm [label="result: kiểm tra gesture"];
+ arm -> actionstatus [label="publish"];
+ actionstatus -> gesture [label="trạng thái GUI",style=dashed,constraint=false];
+ arm -> robot [label="Auto + --hardware: ExecuteAction\nPhải dừng node follow trước",color="#BE645A",fontcolor="#A13E32"];
+ rgb -> viewer [label="ảnh gốc",color="#2B8A78"];
+ forward -> telemetry [label="publish"];
+ forward -> robot [label="--hardware: SDK SetVelocity / DDS\nMặc định dry run: không gửi",color="#BE645A",fontcolor="#A13E32",penwidth=1.8];
+}

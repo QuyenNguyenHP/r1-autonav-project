@@ -1,27 +1,59 @@
-# R1 AutoNav — Phase 1
+# R1 AutoNav — v2: module ROS 2 nhận diện marker
 
-[Bản giải thích Phase 1 bằng tiếng Việt](docs/phase1-tong-quan-vi.md)
+**Sơ đồ toàn bộ script / node / topic:** [xem sơ đồ và bảng chi tiết](v2/docs/ROS2_MAP.md).
 
-Phase-one prototype for ROS 2: ArUco position estimation → P controller and safety → Unitree SDK adapter. Built and tested locally on Ubuntu 24.04 / ROS 2 Jazzy. **Robot motion and camera hardware have not been commissioned.** The original requirements remain in [the project plan](r1-autonav-project-plan.md).
 
-Start the installed dry-run pipeline:
+**Khởi chạy bằng ba script riêng:** [camera / follow / hand gesture](v2/START.md).
+
+
+**02/12/2026:** người vận hành xác nhận v2 hoạt động tốt. [Cấu hình và lệnh chạy đã ghi lại](v2/STATUS.md).
+
+
+- `v2/`: camera → ROS 2 topics → marker detector → ROS 2 topics → consumer độc lập. Module tiến robot là tùy chọn riêng.
+
+## Cách chạy chuẩn ROS 2
+
+Nạp môi trường trong mỗi terminal:
 
 ```bash
-./scripts/phase1.sh
-```
-
-It starts in IDLE, publishes zero commands, and does not import or contact the Unitree SDK. See [deployment and acceptance](docs/phase1-deployment.md) before connecting hardware.
-
-Build and test:
-
-```bash
-export PYTHONNOUSERSITE=1
+cd /home/daikai/r1-autonav-project
 source /opt/ros/jazzy/setup.bash
-cd ros2_ws
-colcon build --symlink-install
-source install/setup.bash
-cd ..
-python3 -m unittest discover -s tests -v
+source v2/ros2_ws/install/setup.bash
+export PYTHONNOUSERSITE=1
 ```
 
-One `ament_python` package contains three nodes to keep the first deployment small: `perception`, `control` (follower plus safety), and `bridge`. Split these into separate packages when additional strategies require it. No unused future-phase packages are created.
+Terminal 1, chỉ camera:
+
+```bash
+ros2 launch r1_marker_camera camera.launch.py
+```
+
+Terminal 2, nhận diện và publish tọa độ trong hệ camera:
+
+```bash
+ros2 launch r1_marker_camera marker.launch.py marker_size:=0.036 view:=true
+```
+
+Terminal 3, ví dụ chương trình khác lấy dữ liệu qua ROS 2:
+
+```bash
+ros2 run r1_marker_camera marker_listener
+```
+
+Nếu muốn chạy gộp camera và detector:
+
+```bash
+ros2 launch r1_marker_camera camera_marker.launch.py marker_size:=0.036
+```
+
+Chọn chạy gộp hoặc chạy tách, không chạy cả hai để tránh trùng camera/node.
+
+Node `/marker_detector` publish `/marker/pose` (PoseStamped), `/marker/visible` (Bool), `/marker/distance` (Float32), `/marker/status` (String), `/marker/image` (Image). Frame pose là camera_color_optical_frame: x phải, y xuống, z trước. Mất marker không phát pose giả; consumer cần kiểm tra visible và tuổi timestamp.
+
+Chi tiết: [README v2](v2/README.md). Python wrappers vẫn có để tiện sử dụng nhưng không bắt buộc; tất cả module chạy trực tiếp bằng ros2 launch/run.
+
+Module điều khiển tiến tùy chọn theo topic marker: [v2/FORWARD.md](v2/FORWARD.md). Mặc định **0.5m/s**, theo yêu cầu mới dùng tốc độ như script bàn phím, duration1s, threshold0.5m; camera/detector vẫn độc lập và không tự khởi động module này.
+
+Module nhận diện cử chỉ tay MediaPipe độc lập: [hướng dẫn](v2/HAND_GESTURE.md). Chạy `ros2 launch r1_hand_gesture gesture.launch.py`; không có lệnh điều khiển robot.
+
+Gesture → action tự động: [mapping và hướng dẫn](v2/GESTURE_ACTIONS.md). `start_gesture.py` mặc định dry run; `--hardware` tự gửi arm action khi cử chỉ ổn định 0,7 giây, cần dừng follow trước.
